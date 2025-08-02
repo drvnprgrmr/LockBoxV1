@@ -9,3 +9,13 @@ bool checkInputPasscode(char (&inputPasscode)[PASSCODE_LENGTH])
   }
   return true;
 };
+
+void displayInputPasscode(char (&inputPasscode)[PASSCODE_LENGTH], byte &inputPasscodeLength)
+{
+  Serial.print(inputPasscodeLength);
+  Serial.print("input: ");
+  for (int i = 0; i < inputPasscodeLength; i++)
+    Serial.print(inputPasscode[inputPasscodeLength]);
+
+  Serial.println();
+};

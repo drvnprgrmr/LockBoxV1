@@ -1,22 +1,21 @@
-#include <Arduino.h>
 #include "passcode.h"
 #include "door_lock.h"
+#include <Arduino.h>
 #include <Keypad.h>
 
-// variable to store the user's inputed passcode
+// store the user's inputted passcode
 char inputPasscode[PASSCODE_LENGTH]{};
 byte inputPasscodeLength = 0;
 
 // store how many failed attempts the user has had
 byte passcodeFailedAttempts = 0;
 
-// todo: add interrupt that closes the door lock whenever the door is closed.
-
 // store the state of the lock set to locked by default.
+// it's volatile because of the ISR
 DoorLockState doorLockState{DoorLockState::Closed};
 // todo: you might need to actually close the lock upon initialization to have a predictable state
 
-char keys[KEYPAD_ROWS][KEYPAD_COLS] = {
+constexpr char keys[KEYPAD_ROWS][KEYPAD_COLS] = {
     {'1', '2', '3', 'A'},
     {'4', '5', '6', 'B'},
     {'7', '8', '9', 'C'},
@@ -35,6 +34,16 @@ void setup()
     ; // Wait for Serial monitor
 
   // todo: reinitialize variables
+
+  // set mode of door lock pin
+  pinMode(DOOR_LOCK_PIN, OUTPUT);
+
+  // set mode of door's state pin as input
+  pinMode(DOOR_STATE_PIN, INPUT_PULLUP);
+
+  // close the door lock when the door is closed
+  attachInterrupt(digitalPinToInterrupt(DOOR_STATE_PIN), [](void) -> void
+                  { closeLock(&doorLockState); }, FALLING);
 }
 
 void loop()
@@ -56,9 +65,6 @@ void loop()
     if (!key)
       break;
 
-    // debug entered key
-    Serial.print(key);
-
     // check if key is an input for the passcode
     if (key >= '0' && key <= '9')
     {
@@ -67,7 +73,11 @@ void loop()
       {
         // add character to passcode and increase it's length
         inputPasscode[inputPasscodeLength++] = key;
+        Serial.println(key);
       }
+
+      // print passcode
+      displayInputPasscode(inputPasscode, inputPasscodeLength);
     }
 
     // check if key is the "enter" key
@@ -80,17 +90,15 @@ void loop()
         if (isInputPasscodeValid)
         {
           // open lock
-          openLock();
+          openLock(&doorLockState);
         }
-        else
+
+        // check increase failed attempts at secret passcode
+        else if (++passcodeFailedAttempts == MAX_INVALID_INPUT_ATTEMPTS)
         {
-          // check increase failed attempts at secret passcode
-          if (++passcodeFailedAttempts == MAX_INVALID_INPUT_ATTEMPTS)
-          {
-            // enter cool down mode
-            doorLockState = DoorLockState::Cooldown;
-          };
-        }
+          // enter cool down mode
+          doorLockState = DoorLockState::Cooldown;
+        };
 
         // reset the length of the input passcode
         inputPasscodeLength = 0;
@@ -101,14 +109,21 @@ void loop()
       }
     }
 
+    // check if key is the "clear" key
+    else if (key == '*')
+    {
+      // check that the inputPasscode isn't empty
+      if (inputPasscodeLength)
+        // go back one character
+        --inputPasscodeLength;
+    }
     break;
   case DoorLockState::Cooldown:
+    // todo: check if cooldown timeout is up and set the door state back to closed
+
     break;
   }
 
   // add a little delay after every loop
   delay(100);
 }
-
-
-
