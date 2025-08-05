@@ -15,7 +15,7 @@ void displayInputPasscode(char (&inputPasscode)[PASSCODE_LENGTH], byte &inputPas
   Serial.print(inputPasscodeLength);
   Serial.print("input: ");
   for (int i = 0; i < inputPasscodeLength; i++)
-    Serial.print(inputPasscode[inputPasscodeLength]);
+    Serial.print(inputPasscode[i]);
 
   Serial.println();
 };
