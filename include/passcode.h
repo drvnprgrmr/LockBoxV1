@@ -1,5 +1,7 @@
 #pragma once
 #include <Arduino.h>
+#include <stdio.h>
+
 
 constexpr byte KEYPAD_ROWS = 4; // four rows
 constexpr byte KEYPAD_COLS = 4; // four columns
@@ -32,3 +34,20 @@ bool checkInputPasscode(char (&inputPasscode)[PASSCODE_LENGTH]);
  * @param inputPasscodeLength the current length of the passcode
  */
 void displayInputPasscode(char (&inputPasscode)[PASSCODE_LENGTH], byte &inputPasscodeLength);
+
+class Passcode
+{
+public:
+  Passcode(byte length, char *secret);
+
+  void appendInputChar(char inputChar);
+  void popInputChar();
+
+  const char* getInput();
+  void verifyInput();
+  void printInput();
+
+private:
+  char *secret;
+  char *input;
+};
